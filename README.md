@@ -111,7 +111,7 @@ deploy/
 
 ```bash
 # Debian / Ubuntu 为例
-sudo apt install g++ make libmysqlclient-dev libjsoncpp-dev libboost-system-dev
+sudo apt install g++ make libmysqlclient-dev libjsoncpp-dev libboost-system-dev libwebsocketpp-dev
 ```
 
 需要一个可用的 MySQL 实例。

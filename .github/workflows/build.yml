@@ -14,7 +14,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++ make libmysqlclient-dev libjsoncpp-dev libboost-system-dev
+          sudo apt-get install -y g++ make libmysqlclient-dev libjsoncpp-dev libboost-system-dev libwebsocketpp-dev
       - name: Build
         working-directory: source
         run: make
