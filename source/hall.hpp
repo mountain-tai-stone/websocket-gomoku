@@ -275,6 +275,8 @@ class hall_manager{
             }
         }
         void exit_room_1(const std::string &id1, const std::string &id2, room_ptr rp){
+            (void)id2;
+            (void)rp;
             _hall[id1] = 0;
             //广播给大厅
             Json::Value json_id1;

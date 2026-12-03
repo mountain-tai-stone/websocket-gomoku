@@ -67,8 +67,9 @@ class room{
         }
     public:
         room(int room_id, user_table *user, online_manager *online_user):
-            _room_id(room_id), _tb_user(user), _online_user(online_user),
-            _status(GAME_START), _player_count(0),_board(BOARD_ROW, std::vector<int>(BOARD_COL, 0)){
+            _room_id(room_id), _status(GAME_START), _player_count(0),
+            _tb_user(user), _online_user(online_user),
+            _board(BOARD_ROW, std::vector<int>(BOARD_COL, 0)){
                 DLOG("房间: %d 创建成功", _room_id);
         }
         ~room(){
@@ -246,7 +247,7 @@ class room_manager{
         std::map<std::string, int> _users;
     public:
         room_manager(user_table *tb_user, online_manager *online_user):
-            _tb_user(tb_user), _online_user(online_user), _next_rid(1){
+            _next_rid(1), _tb_user(tb_user), _online_user(online_user){
                 DLOG("房间管理模块初始化完毕");
             }
         ~room_manager(){
