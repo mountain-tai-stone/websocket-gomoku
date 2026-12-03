@@ -1,0 +1,22 @@
+# 编译产物
+source/gobang
+*.o
+*.obj
+*.exe
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 临时文件与打包副本
+*.bak
+*.tmp
+*~
+source.zip
+*.log
+
+# 本地配置 / 个人草稿
+.env
+realme.txt

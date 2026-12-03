@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>五子棋对战 · 页面不存在</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    color: #2c2620;
+    background-color: #f6f2e9;
+    background-image:
+      linear-gradient(rgba(180, 150, 110, .16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(180, 150, 110, .16) 1px, transparent 1px);
+    background-size: 34px 34px, 34px 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 460px;
+    background: #fffdf8;
+    border: 1px solid #e8dfcd;
+    border-radius: 18px;
+    padding: 44px 36px 34px;
+    text-align: center;
+    box-shadow: 0 18px 40px -18px rgba(90, 66, 40, .35), 0 2px 6px rgba(90, 66, 40, .06);
+  }
+
+  .code {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 76px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 2px;
+    color: #2c2620;
+  }
+
+  /* 把 0 画成一枚白子，呼应棋盘主题 */
+  .stone {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%, #ffffff 0%, #f2ece1 45%, #d9cfbd 100%);
+    border: 1px solid #c9bda8;
+    box-shadow: inset -2px -3px 6px rgba(120, 100, 70, .18), 0 4px 10px -4px rgba(90, 66, 40, .3);
+  }
+
+  h1 {
+    margin: 22px 0 0;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  p {
+    margin: 12px 0 0;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #8d8271;
+  }
+
+  .btn {
+    display: inline-block;
+    margin-top: 28px;
+    padding: 12px 30px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: #fffdf8;
+    text-decoration: none;
+    background: linear-gradient(180deg, #a3763f, #8a6132);
+    border-radius: 10px;
+    box-shadow: 0 8px 18px -10px rgba(138, 97, 50, .9);
+    transition: filter .18s, transform .12s;
+  }
+
+  .btn:hover { filter: brightness(1.06); }
+  .btn:active { transform: translateY(1px); }
+
+  footer {
+    margin-top: 18px;
+    font-size: 12px;
+    color: #b3a897;
+    text-align: center;
+    letter-spacing: .5px;
+  }
+</style>
+</head>
+<body>
+  <div>
+    <main class="card">
+      <div class="code">
+        <span>4</span>
+        <span class="stone" aria-hidden="true"></span>
+        <span>4</span>
+      </div>
+
+      <h1>页面走丢了</h1>
+      <p>你访问的资源不存在，可能是地址输错了，或者页面已经被移动。</p>
+
+      <a class="btn" href="login.html">返回登录页</a>
+    </main>
+
+    <footer>Gobang · 测试环境</footer>
+  </div>
+</body>
+</html>

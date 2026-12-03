@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>五子棋对战 · 游戏大厅</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    color: #2c2620;
+    background-color: #f6f2e9;
+    background-image:
+      linear-gradient(rgba(180, 150, 110, .16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(180, 150, 110, .16) 1px, transparent 1px);
+    background-size: 34px 34px, 34px 34px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+
+  .topbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 28px;
+    background: rgba(255, 253, 248, .92);
+    border-bottom: 1px solid #e8dfcd;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .top-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: #8d8271;
+  }
+
+  .top-right b { color: #2c2620; font-weight: 600; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: #6b6154;
+    background: #fbf8f1;
+    border: 1px solid #e2d8c6;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #b4b2a9; flex: 0 0 auto; }
+  .dot.connecting { background: #ba7517; }
+  .dot.open { background: #1d9e75; }
+  .dot.error, .dot.closed { background: #e24b4a; }
+
+  .btn-ghost {
+    display: inline-block;
+    padding: 7px 16px;
+    font-size: 13px;
+    color: #8a6132;
+    text-decoration: none;
+    background: #fbf8f1;
+    border: 1px solid #e2d8c6;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+
+  .btn-ghost:hover { background: #f5eddf; border-color: #d8c8ac; }
+
+  .layout {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 20px;
+    padding: 22px 28px;
+    align-items: start;
+    min-height: 0;
+  }
+
+  /* 作者样式里的 display 会盖掉 [hidden] 的 UA 规则，必须显式声明 */
+  .layout[hidden] { display: none; }
+
+  .left-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+  .panel {
+    background: #fffdf8;
+    border: 1px solid #e8dfcd;
+    border-radius: 16px;
+    box-shadow: 0 18px 40px -22px rgba(90, 66, 40, .35), 0 2px 6px rgba(90, 66, 40, .05);
+  }
+
+  .panel h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .self { padding: 18px 22px 16px; }
+
+  .self h2 { padding-bottom: 12px; border-bottom: 1px dashed #ece2d1; margin-bottom: 14px; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+  }
+
+  .stats > div {
+    padding: 10px 14px;
+    background: #fdfaf3;
+    border: 1px solid #f2e9d9;
+    border-radius: 10px;
+    min-width: 0;
+  }
+
+  .stats dt { font-size: 12px; color: #8d8271; margin-bottom: 6px; }
+
+  .stats dd {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: #2c2620;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .list { display: flex; flex-direction: column; min-height: 380px; }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 22px 12px;
+    border-bottom: 1px solid #f0e8da;
+  }
+
+  .count {
+    display: inline-block;
+    min-width: 22px;
+    margin-left: 6px;
+    padding: 1px 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #8a6132;
+    text-align: center;
+    background: #f7efe1;
+    border-radius: 20px;
+  }
+
+  .head-actions { display: flex; align-items: center; gap: 8px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+
+  thead th {
+    padding: 10px 22px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #9b8f7e;
+    text-align: left;
+    letter-spacing: .5px;
+    background: #fdfaf3;
+    border-bottom: 1px solid #f0e8da;
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 12px 22px;
+    border-bottom: 1px solid #f5efe4;
+    color: #4a4238;
+    font-variant-numeric: tabular-nums;
+  }
+
+  tbody tr { cursor: pointer; transition: background .12s; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #fdfaf3; }
+
+  tbody tr.is-me td { background: #fbf4e7; font-weight: 600; color: #2c2620; }
+  tbody tr.is-me td:first-child { box-shadow: inset 3px 0 0 #b1844f; }
+
+  tbody tr.selected td { background: #fdf1dd; }
+  tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 #d08a2c; }
+
+  .placeholder td { color: #c9bda8; cursor: default; }
+
+  /* 自己状态不是"大厅中"时，锁定选人 */
+  tbody.locked tr { cursor: not-allowed; }
+  tbody.locked tr.is-me td,
+  tbody.locked tr.selected td { cursor: not-allowed; }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+    border-radius: 20px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+
+  .tag-free    { color: #2e7d4f; background: #eef7f1; border-color: #cfe7d9; }
+  .tag-invite  { color: #9a6a13; background: #fdf5e4; border-color: #f0e0bc; }
+  .tag-invited { color: #2f6491; background: #eef4fa; border-color: #d3e2f0; }
+  .tag-playing { color: #b24a3f; background: #fdf1f0; border-color: #f0d5d2; }
+  .tag-none    { color: #a99e8d; background: #f7f3ea; border-color: #eae1d0; }
+
+  .empty {
+    margin: auto 22px 18px;
+    padding: 12px 0 0;
+    font-size: 12px;
+    color: #b3a897;
+    text-align: center;
+    border-top: 1px dashed #f0e8da;
+  }
+
+  .invite { padding: 18px 20px 20px; }
+
+  .invite h2 { padding-bottom: 12px; border-bottom: 1px dashed #ece2d1; margin-bottom: 16px; }
+
+  .picked {
+    padding: 14px;
+    background: #fdfaf3;
+    border: 1px solid #f2e9d9;
+    border-radius: 12px;
+  }
+
+  .picked-label { font-size: 12px; color: #9b8f7e; margin-bottom: 8px; }
+
+  .picked-id {
+    font-size: 18px;
+    font-weight: 700;
+    color: #2c2620;
+    word-break: break-all;
+    margin-bottom: 10px;
+  }
+
+  .invite-btn {
+    width: 100%;
+    height: 44px;
+    margin-top: 16px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: #fffdf8;
+    background: linear-gradient(180deg, #a3763f, #8a6132);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 8px 18px -10px rgba(138, 97, 50, .9);
+    transition: filter .15s, transform .12s;
+  }
+
+  .invite-btn:hover { filter: brightness(1.06); }
+  .invite-btn:active { transform: translateY(1px); }
+
+  .invite-cancel {
+    width: 100%;
+    height: 42px;
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #8a6132;
+    background: #fbf8f1;
+    border: 1px solid #e2d8c6;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+
+  .invite-cancel:hover:not(:disabled) { background: #f5eddf; }
+  .invite-cancel:disabled { opacity: .55; cursor: not-allowed; }
+
+  .invite-hint {
+    margin: 12px 0 0;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #a99e8d;
+  }
+
+  .invite-hint.warn { color: #b24a3f; }
+  .invite-hint.ok { color: #2e7d4f; }
+
+  .dlg {
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(44, 38, 32, .38);
+    z-index: 20;
+  }
+
+  .dlg.show { display: flex; }
+
+  .dlg-box {
+    width: 340px;
+    padding: 24px 26px 20px;
+    background: #fffdf8;
+    border: 1px solid #e8dfcd;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 24px 60px -24px rgba(90, 66, 40, .55);
+  }
+
+  .dlg-title { font-size: 15px; font-weight: 700; letter-spacing: 1px; margin-bottom: 14px; }
+
+  .dlg-body { font-size: 14px; color: #6b6154; line-height: 1.8; }
+  .dlg-body b { color: #2c2620; font-size: 16px; }
+
+  .dlg-actions { display: flex; gap: 10px; margin-top: 18px; }
+
+  .dlg-actions button {
+    flex: 1 1 0;
+    height: 42px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: filter .15s, background .15s;
+  }
+
+  .btn-line { color: #8a6132; background: #fbf8f1; border: 1px solid #e2d8c6; }
+  .btn-line:hover:not(:disabled) { background: #f5eddf; }
+
+  .btn-solid {
+    color: #fffdf8;
+    background: linear-gradient(180deg, #a3763f, #8a6132);
+    border: none;
+    box-shadow: 0 8px 18px -10px rgba(138, 97, 50, .9);
+  }
+
+  .btn-solid:hover:not(:disabled) { filter: brightness(1.06); }
+  .btn-solid:disabled, .btn-line:disabled { opacity: .55; cursor: not-allowed; }
+
+  .dlg-hint {
+    min-height: 18px;
+    margin: 12px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #a99e8d;
+  }
+
+  .mask {
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(246, 242, 233, .88);
+    z-index: 9;
+  }
+
+  .mask.show { display: flex; }
+
+  .mask-box {
+    padding: 26px 34px;
+    font-size: 14px;
+    color: #8a3a30;
+    text-align: center;
+    background: #fffdf8;
+    border: 1px solid #f0d5d2;
+    border-radius: 14px;
+    box-shadow: 0 18px 40px -22px rgba(90, 66, 40, .35);
+  }
+
+  /* ================= 对局房间视图 ================= */
+
+  .btn-ghost[hidden] { display: none; }
+
+  .btn-ghost.danger {
+    color: #b24a3f;
+    border-color: #e6bcb6;
+    background: #fdf3f1;
+  }
+
+  .btn-ghost.danger:hover { background: #fae8e4; border-color: #dda9a0; }
+
+  .room {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 20px;
+    padding: 22px 28px;
+    align-items: start;
+    min-height: 0;
+  }
+
+  .room[hidden] { display: none; }
+
+  .board-panel {
+    padding: 18px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .board-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .board-head h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 1px; }
+
+  .turn {
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: #f7efe1;
+    color: #8a6132;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  #boardWrap { width: 100%; display: flex; justify-content: center; }
+
+  #rBoard.locked { cursor: not-allowed; }
+
+  #rBoard {
+    display: block;
+    border-radius: 10px;
+    border: 1px solid #d9c39b;
+    box-shadow: 0 12px 28px -18px rgba(90, 66, 40, .7);
+    cursor: pointer;
+  }
+
+  .side { display: flex; flex-direction: column; gap: 16px; }
+
+  .players { padding: 18px 20px 16px; }
+
+  .players h2 {
+    margin: 0 0 14px;
+    padding-bottom: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    border-bottom: 1px dashed #ece2d1;
+  }
+
+  .player {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    background: #fdfaf3;
+    border: 1px solid #f2e9d9;
+    border-radius: 12px;
+  }
+
+  .player:last-child { margin-bottom: 0; }
+  .player.active { border-color: #c9a86e; background: #fdf1dd; }
+
+  .stone { width: 22px; height: 22px; border-radius: 50%; flex: 0 0 auto; }
+  .stone.black { background: #2c2620; }
+  .stone.white { background: #fffdf8; border: 1px solid #c9bda8; }
+
+  .player-main { min-width: 0; }
+
+  .player-id {
+    font-size: 14px;
+    font-weight: 600;
+    color: #2c2620;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .player-sub { font-size: 11px; color: #a99e8d; margin-top: 2px; }
+
+  /* 聊天面板 */
+  .chat { padding: 0; overflow: hidden; }
+
+  .chat-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 14px 20px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    font-family: inherit;
+    color: #2c2620;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  .chat-head:hover { background: #fdfaf3; }
+
+  .chat-badge {
+    display: inline-block;
+    min-width: 18px;
+    height: 18px;
+    margin-left: 6px;
+    padding: 0 5px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    color: #fff;
+    background: #e24b4a;
+    border-radius: 9px;
+    vertical-align: 1px;
+  }
+
+  .chat-badge[hidden] { display: none; }
+
+  .chat-toggle-text { font-size: 12px; font-weight: 500; color: #8a6132; }
+
+  .chat-body {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px dashed #ece2d1;
+  }
+
+  .chat-body[hidden] { display: none; }
+
+  .chat-list {
+    height: 220px;
+    padding: 12px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .chat-row { display: flex; align-items: flex-start; gap: 8px; }
+  /* 自己的消息整体靠右；DOM 顺序是「气泡在前、头像在后」，所以头像自然落在最右边 */
+  .chat-row.mine { justify-content: flex-end; }
+
+  .chat-avatar {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 28px;
+    text-align: center;
+    color: #fffdf8;
+    background: #a3763f;
+    border-radius: 50%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .chat-row.mine .chat-avatar { background: #6b7f5a; }
+
+  .chat-bubble {
+    max-width: 70%;
+    padding: 8px 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    word-break: break-word;
+    background: #fdfaf3;
+    border: 1px solid #f2e9d9;
+    border-radius: 12px;
+  }
+
+  .chat-row.mine .chat-bubble {
+    background: #f3e7d1;
+    border-color: #e5d3b3;
+  }
+
+  .chat-empty {
+    margin: auto;
+    font-size: 12px;
+    color: #b9ae9b;
+  }
+
+  .chat-input-row {
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px 14px;
+    border-top: 1px solid #f2e9d9;
+  }
+
+  .chat-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #2c2620;
+    background: #fffdf8;
+    border: 1px solid #e2d8c6;
+    border-radius: 8px;
+    outline: none;
+  }
+
+  .chat-input:focus { border-color: #c9a86e; }
+
+  .chat-send {
+    flex: 0 0 auto;
+    height: 36px;
+    padding: 0 16px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    color: #fffdf8;
+    background: linear-gradient(180deg, #a3763f, #8a6132);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .chat-send:hover { filter: brightness(1.06); }
+
+  .side-tip { margin: 0 4px; font-size: 12px; line-height: 1.7; color: #a99e8d; }
+
+  .win-mask {
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(44, 38, 32, .38);
+    z-index: 30;
+  }
+
+  .win-mask.show { display: flex; }
+
+  .win-box {
+    width: 320px;
+    padding: 28px 26px 22px;
+    text-align: center;
+    background: #fffdf8;
+    border: 1px solid #e8dfcd;
+    border-radius: 16px;
+    box-shadow: 0 24px 60px -24px rgba(90, 66, 40, .55);
+  }
+
+  .win-title {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 6px;
+    color: #8a6132;
+    margin-bottom: 8px;
+  }
+
+  .win-sub { font-size: 13px; color: #8d8271; margin-bottom: 20px; }
+
+  .win-actions { display: flex; gap: 10px; }
+  .win-actions button { flex: 1 1 0; height: 42px; font-size: 14px; font-weight: 600; }
+  .win-tip { margin: 12px 0 0; font-size: 12px; color: #a99e8d; }
+
+  @media (max-width: 980px) {
+    .layout, .room { grid-template-columns: 1fr; }
+    .topbar { flex-wrap: wrap; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="50" height="50" rx="12" fill="#f3e7d1" stroke="#dcc9a6"/>
+        <g stroke="#c3a97f" stroke-width="1.6">
+          <path d="M12 16h28M12 26h28M12 36h28M16 12v28M26 12v28M36 12v28"/>
+        </g>
+        <circle cx="26" cy="26" r="5" fill="#2c2620"/>
+      </svg>
+      五子棋 · 游戏大厅
+    </div>
+    <div class="top-right">
+      <span class="pill"><span class="dot idle" id="wsDot"></span><span id="wsText">等待 /info</span></span>
+      <span>当前用户：<b id="meIdTop">—</b></span>
+      <button class="btn-ghost" id="exitBtn" type="button">退出</button>
+      <button class="btn-ghost" id="roomExitBtn" type="button" hidden>退出房间</button>
+      <button class="btn-ghost danger" id="gameExitBtn" type="button" hidden>退出游戏</button>
+    </div>
+  </header>
+
+  <main class="layout" id="hallView">
+    <div class="left-col">
+      <section class="panel self">
+        <h2>我的信息</h2>
+        <dl class="stats">
+          <div><dt>玩家 ID</dt><dd id="meId">—</dd></div>
+          <div><dt>总场次</dt><dd id="meTotal">—</dd></div>
+          <div><dt>胜率</dt><dd id="meRate">—</dd></div>
+          <div><dt>当前状态</dt><dd id="meStatus">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel list">
+        <div class="panel-head">
+          <h2>大厅玩家<span class="count" id="count">0</span></h2>
+          <div class="head-actions">
+            <button class="btn-ghost" id="refreshBtn" type="button">刷新</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>玩家 ID</th>
+              <th>总场次</th>
+              <th>胜率</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p class="empty" id="emptyTip">正在获取大厅数据…</p>
+      </section>
+    </div>
+
+    <aside class="panel invite">
+      <h2>邀请对战</h2>
+      <div class="picked">
+        <div class="picked-label">已选中的玩家</div>
+        <div class="picked-id" id="inviteName">—</div>
+        <div id="inviteStatus"><span class="tag tag-none">未选择</span></div>
+      </div>
+      <button class="invite-btn" id="inviteBtn" type="button" style="display:none">邀请对战</button>
+      <button class="invite-cancel" id="cancelBtn" type="button" style="display:none">取消邀请</button>
+      <p class="invite-hint" id="inviteHint">点击左侧列表里的玩家，选中的不是自己且状态为「大厅中」时，这里会出现邀请按钮。</p>
+    </aside>
+  </main>
+
+  <main class="room" id="roomView" hidden>
+    <section class="panel board-panel">
+      <div class="board-head">
+        <h2>对局棋盘</h2>
+        <span class="turn" id="rTurnTip">等待开始</span>
+      </div>
+      <div id="boardWrap"><canvas id="rBoard"></canvas></div>
+    </section>
+
+    <aside class="side">
+      <section class="panel players">
+        <h2>对局双方<span class="badge" id="rRoomCount">房间人数 —</span></h2>
+        <div class="player active" id="rMeCard">
+          <span class="stone black" id="rMeStone"></span>
+          <div class="player-main">
+            <div class="player-id" id="rMeId">—</div>
+            <div class="player-sub">我</div>
+          </div>
+        </div>
+        <div class="player" id="rOppCard">
+          <span class="stone white" id="rOppStone"></span>
+          <div class="player-main">
+            <div class="player-id" id="rOppId">等待对手…</div>
+            <div class="player-sub">对手</div>
+          </div>
+        </div>
+      </section>
+      <section class="panel chat" id="chatPanel">
+        <button class="chat-head" id="chatToggle" type="button">
+          <span>聊天<span class="chat-badge" id="chatBadge" hidden>0</span></span>
+          <span class="chat-toggle-text" id="chatToggleText">展开</span>
+        </button>
+        <div class="chat-body" id="chatBody" hidden>
+          <div class="chat-list" id="chatList"></div>
+          <div class="chat-input-row">
+            <input class="chat-input" id="chatInput" type="text" maxlength="200"
+                   placeholder="说点什么…" autocomplete="off">
+            <button class="chat-send" id="chatSend" type="button">发送</button>
+          </div>
+        </div>
+      </section>
+
+      <p class="side-tip">右上角可退出房间（回大厅）或退出游戏（回登录）。直接关闭页面按「退出游戏」处理。</p>
+    </aside>
+  </main>
+
+  <div class="mask" id="mask">
+    <div class="mask-box" id="maskText">会话已失效，正在返回登录页…</div>
+  </div>
+
+  <div class="win-mask" id="winMask">
+    <div class="win-box">
+      <div class="win-title" id="winTitle">你赢了</div>
+      <div class="win-sub" id="winSub">对局结束</div>
+      <div class="win-actions">
+        <button class="btn-line" id="winStayBtn" type="button">确定</button>
+        <button class="btn-solid" id="winBackBtn" type="button">返回大厅</button>
+      </div>
+      <p class="win-tip">点「确定」留在房间，可以继续聊天</p>
+    </div>
+  </div>
+
+  <div class="dlg" id="dlg">
+    <div class="dlg-box">
+      <div class="dlg-title">收到对战邀请</div>
+      <div class="dlg-body"><b id="dlgWho">—</b><br>邀请你进行一局五子棋</div>
+      <div class="dlg-actions">
+        <button class="btn-line" id="dlgReject" type="button">拒绝</button>
+        <button class="btn-solid" id="dlgAgree" type="button">同意</button>
+      </div>
+      <p class="dlg-hint" id="dlgHint"></p>
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------------------------------------------------------------
+   * 消息格式（与后端一致）
+   *   建连确认   {"optype":"into","result":true,"reason":"..."}
+   *   单用户变化 {"optype":"change","id":"bob","status":0,"total_count":3,"win_count":1}
+   *              status = -1 表示该用户下线，前端直接移除这一行
+   *   自己也会收到自己的 change，只更新左侧信息，不新增行
+   *
+   * 流程：GET /info 拿首屏 → 建 ws://host/hall → 之后只收增量
+   * ------------------------------------------------------------------- */
+
+  var WS_PATH = '/hall';
+
+  var STATUS_TEXT  = { 0: '大厅中', 1: '邀请中', 2: '被邀请中', 3: '对战中' };
+  var STATUS_CLASS = { 0: 'tag-free', 1: 'tag-invite', 2: 'tag-invited', 3: 'tag-playing' };
+
+  var me = null;
+  var store = new Map();
+  var ws = null;
+  var selectedId = null;
+  var navigatingAway = false;   // 主动跳转（登录页等）时置 true，避免重复处理
+  var incomingInvite = null;    // { who, responded } —— 谁在邀请我
+
+  /* ---- 对局房间状态（同一条长连接，只切视图，不跳页面）---- */
+  var N = 15;
+  // 与 room.hpp 的 CHESS_WHITE / CHESS_BLACK 保持一致
+  var COLOR_WHITE = 1, COLOR_BLACK = 2;
+  var inRoom = false;
+  var roomId = null;
+  var playerCount = 0;
+  var roomOpponent = null;
+  var board = [];
+  var turn = COLOR_BLACK;       // 黑先手
+  var myColor = COLOR_BLACK;
+  var pendingMove = false;      // 已发出落子、等待服务端确认
+  var pendingTimer = null;      // 等待确认的兜底定时器（服务端没回也不至于卡死）
+  var chatOpen = false;         // 聊天框是否展开
+  var chatUnread = 0;           // 未读数（仅在收起时累加）
+  var chatLog = [];             // { mine, id, text }
+  var lastMove = null;
+  var gameOver = false;         // 对局已结束：禁止继续落子，但可以留在房间聊天
+  var exitGameSent = false;     // pagehide / beforeunload 只发一次 exit_game
+  var canvas = null, ctx = null, cell = 0, pad = 0, boardSize = 0;
+  for (var bi = 0; bi < N; bi++) board.push(new Array(N).fill(0));
+  var outgoingTarget = null;    // 我邀请了谁
+
+  var rowsEl       = document.getElementById('rows');
+  var emptyTip     = document.getElementById('emptyTip');
+  var countEl      = document.getElementById('count');
+  var meIdTop      = document.getElementById('meIdTop');
+  var meIdEl       = document.getElementById('meId');
+  var meTotalEl    = document.getElementById('meTotal');
+  var meRateEl     = document.getElementById('meRate');
+  var meStatusEl   = document.getElementById('meStatus');
+  var wsDotEl      = document.getElementById('wsDot');
+  var wsTextEl     = document.getElementById('wsText');
+  var maskEl       = document.getElementById('mask');
+  var maskTextEl   = document.getElementById('maskText');
+  var inviteNameEl = document.getElementById('inviteName');
+  var inviteStatEl = document.getElementById('inviteStatus');
+  var inviteBtnEl  = document.getElementById('inviteBtn');
+  var cancelBtnEl  = document.getElementById('cancelBtn');
+  var inviteHintEl = document.getElementById('inviteHint');
+  var dlgEl        = document.getElementById('dlg');
+  var dlgWhoEl     = document.getElementById('dlgWho');
+  var dlgAgreeEl   = document.getElementById('dlgAgree');
+  var dlgRejectEl  = document.getElementById('dlgReject');
+  var dlgHintEl    = document.getElementById('dlgHint');
+
+  var hallViewEl   = document.getElementById('hallView');
+  var roomViewEl   = document.getElementById('roomView');
+  var exitBtnEl    = document.getElementById('exitBtn');
+  var roomExitBtnEl= document.getElementById('roomExitBtn');
+  var gameExitBtnEl= document.getElementById('gameExitBtn');
+  var rMeIdEl      = document.getElementById('rMeId');
+  var rOppIdEl     = document.getElementById('rOppId');
+  var rMeCardEl    = document.getElementById('rMeCard');
+  var rOppCardEl   = document.getElementById('rOppCard');
+  var rMeStoneEl   = document.getElementById('rMeStone');
+  var rOppStoneEl  = document.getElementById('rOppStone');
+  var rTurnTipEl   = document.getElementById('rTurnTip');
+  var rRoomCountEl = document.getElementById('rRoomCount');
+  var winMaskEl    = document.getElementById('winMask');
+  var winTitleEl   = document.getElementById('winTitle');
+  var chatToggleEl = document.getElementById('chatToggle');
+  var chatToggleTextEl = document.getElementById('chatToggleText');
+  var chatBadgeEl  = document.getElementById('chatBadge');
+  var chatBodyEl   = document.getElementById('chatBody');
+  var chatListEl   = document.getElementById('chatList');
+  var chatInputEl  = document.getElementById('chatInput');
+  var winSubEl     = document.getElementById('winSub');
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function rateText(win, total) {
+    if (!total || total <= 0) return '—';
+    return (win / total * 100).toFixed(1) + '%';
+  }
+
+  function statusTag(code) {
+    var text = STATUS_TEXT[code];
+    if (text === undefined) return '<span class="tag tag-none">—</span>';
+    return '<span class="tag ' + STATUS_CLASS[code] + '">' + text + '</span>';
+  }
+
+  function rowHtml(u, isSelf) {
+    var cls = [];
+    if (isSelf) cls.push('is-me');
+    if (selectedId && u.id === selectedId) cls.push('selected');
+    return '<tr' + (cls.length ? ' class="' + cls.join(' ') + '"' : '')
+         +  ' data-id="' + escapeHtml(u.id) + '">'
+         +  '<td>' + escapeHtml(u.id) + (isSelf ? '（我）' : '') + '</td>'
+         +  '<td>' + u.total + '</td>'
+         +  '<td>' + rateText(u.win, u.total) + '</td>'
+         +  '<td>' + statusTag(u.status) + '</td>'
+         +  '</tr>';
+  }
+
+  /* ---------------- 渲染 ---------------- */
+
+  function render() {
+    if (!me) return;
+
+    var html = rowHtml(me, true);
+    store.forEach(function (u) { html += rowHtml(u, false); });
+    rowsEl.innerHTML = html;
+
+    countEl.textContent = String(1 + store.size);
+    emptyTip.style.display = 'none';
+
+    if (isLocked()) rowsEl.classList.add('locked');
+    else rowsEl.classList.remove('locked');
+
+    meIdTop.textContent = me.id;
+    meIdEl.textContent = me.id;
+    meTotalEl.textContent = me.total + ' 场';
+    meRateEl.textContent = rateText(me.win, me.total);
+    meStatusEl.innerHTML = statusTag(me.status);
+
+    renderInvite();
+    renderDialog();
+  }
+
+  function renderInvite() {
+    var sel = null;
+    if (selectedId) {
+      sel = (me && selectedId === me.id) ? me : store.get(selectedId);
+      if (!sel) selectedId = null;
+    }
+
+    // 自己不是"大厅中"时，先说明为什么不能邀请
+    if (me && me.status !== 0) {
+      var myText = STATUS_TEXT[me.status] || '未知状态';
+      inviteNameEl.textContent = sel ? sel.id : '—';
+      inviteStatEl.innerHTML = sel ? statusTag(sel.status) : '<span class="tag tag-none">未选择</span>';
+      inviteBtnEl.style.display = 'none';
+      cancelBtnEl.style.display = (me.status === 1) ? '' : 'none';
+      cancelBtnEl.disabled = false;
+      inviteHintEl.className = 'invite-hint warn';
+
+      if (me.status === 1) {
+        inviteHintEl.textContent = '已邀请 ' + (outgoingTarget || '对方') + '，等待对方同意或拒绝，也可以主动取消。';
+      } else if (me.status === 2) {
+        inviteHintEl.textContent = '你正在被邀请，请先处理弹出的邀请框。';
+      } else if (me.status === 3) {
+        inviteHintEl.textContent = '对局已开始，房间页面待实现。';
+      } else {
+        inviteHintEl.textContent = '你当前状态是「' + myText + '」，暂时不能发起邀请。';
+      }
+      return;
+    }
+
+    if (!sel) {
+      inviteNameEl.textContent = '—';
+      inviteStatEl.innerHTML = '<span class="tag tag-none">未选择</span>';
+      inviteBtnEl.style.display = 'none';
+      cancelBtnEl.style.display = 'none';
+      inviteHintEl.className = 'invite-hint';
+      inviteHintEl.textContent = '点击左侧列表里的玩家，选中的不是自己且状态为「大厅中」时，这里会出现邀请按钮。';
+      return;
+    }
+
+    var isMe = (me && sel.id === me.id);
+    inviteNameEl.textContent = sel.id + (isMe ? '（我）' : '');
+    inviteStatEl.innerHTML = statusTag(sel.status);
+    inviteHintEl.className = 'invite-hint';
+
+    if (isMe) {
+      inviteBtnEl.style.display = 'none';
+      cancelBtnEl.style.display = 'none';
+      inviteHintEl.textContent = '这是你自己，选一名其他玩家才能邀请。';
+      return;
+    }
+
+    if (sel.status !== 0) {
+      inviteBtnEl.style.display = 'none';
+      cancelBtnEl.style.display = 'none';
+      inviteHintEl.textContent = '对方当前不是「大厅中」状态，暂时不能邀请。';
+      return;
+    }
+
+    inviteBtnEl.style.display = '';
+    inviteBtnEl.textContent = '邀请 ' + sel.id;
+    cancelBtnEl.style.display = 'none';
+    inviteHintEl.textContent = '对方空闲，可以发起邀请。';
+  }
+
+  function placeholderRows(n) {
+    var html = '';
+    for (var i = 0; i < n; i++) {
+      html += '<tr class="placeholder"><td>—</td><td>—</td><td>—</td>'
+           +  '<td><span class="tag tag-none">—</span></td></tr>';
+    }
+    rowsEl.innerHTML = html;
+  }
+
+  /* ---------------- 数据写入 ---------------- */
+
+  function normalizeUser(src, fallbackStatus) {
+    var total = (src.total_count !== undefined && src.total_count !== null)
+              ? Number(src.total_count)
+              : (Number(src.total) || 0);
+    var win = (src.win_count !== undefined && src.win_count !== null)
+            ? Number(src.win_count)
+            : (Number(src.win) || 0);
+    var raw = (src.status !== undefined && src.status !== null)
+            ? src.status
+            : ((src.statuss !== undefined && src.statuss !== null) ? src.statuss : null);
+    return {
+      id: src.id,
+      total: total,
+      win: win,
+      status: (raw === null) ? fallbackStatus : Number(raw)
+    };
+  }
+
+  function applyInfo(data) {
+    var ids = data.ids || [];
+    var totals = data.total_count || [];
+    var wins = data.win_count || [];
+    var sts = data.statuss || data.statuses || [];
+
+    if (ids.length === 0) return false;
+
+    me = {
+      id: ids[0],
+      total: Number(totals[0]) || 0,
+      win: Number(wins[0]) || 0,
+      status: (sts[0] === undefined || Number(sts[0]) < 0) ? 0 : Number(sts[0])
+    };
+
+    store.clear();
+    for (var i = 1; i < ids.length; i++) {
+      var st = (sts[i] === undefined) ? 0 : Number(sts[i]);
+      if (st === -1) continue;
+      store.set(ids[i], {
+        id: ids[i],
+        total: Number(totals[i]) || 0,
+        win: Number(wins[i]) || 0,
+        status: st
+      });
+    }
+    render();
+    return true;
+  }
+
+  function applyUser(src) {
+    if (!src || !src.id) return;
+
+    var isMe = (me && src.id === me.id);
+    var existing = isMe ? me : store.get(src.id);
+    var u = normalizeUser(src, existing ? existing.status : 0);
+
+    if (u.status === -1) {
+      if (isMe) return;
+      store.delete(u.id);
+      if (selectedId === u.id) selectedId = null;
+      render();
+      return;
+    }
+
+    if (isMe) {
+      me.total = u.total;
+      me.win = u.win;
+      me.status = u.status;
+      handleMyStatus(src.who, u.status);
+    } else {
+      store.set(u.id, u);
+    }
+    render();
+  }
+
+  function applyRemove(id) {
+    if (!id || (me && id === me.id)) return;
+    store.delete(id);
+    if (selectedId === id) selectedId = null;
+    render();
+  }
+
+  /* ---------------- 选中 / 邀请 ---------------- */
+
+  // 自己不是"大厅中"（1 邀请中 / 2 被邀请中 / 3 对战中）时，禁止再选人
+  function isLocked() {
+    return !!(me && me.status !== 0);
+  }
+
+  function selectPlayer(id) {
+    if (!id) return;
+
+    if (isLocked()) {
+      var t = STATUS_TEXT[me.status] || '未知状态';
+      inviteHintEl.className = 'invite-hint warn';
+      inviteHintEl.textContent = me.status === 1
+        ? '已向 ' + (outgoingTarget || '对方') + ' 发出邀请，在对方同意或拒绝之前不能选择其他玩家。'
+        : '你当前状态是「' + t + '」，现在不能选择其他玩家。';
+      return;
+    }
+
+    selectedId = id;
+    render();
+  }
+
+  function sendInvite() {
+    var target = selectedId;
+    if (!target || (me && target === me.id)) return;
+
+    if (!ws || ws.readyState !== 1) {
+      inviteHintEl.className = 'invite-hint warn';
+      inviteHintEl.textContent = '长连接未建立，无法发送邀请。';
+      return;
+    }
+
+    ws.send(JSON.stringify({ optype: 'invite', id2: target }));
+    outgoingTarget = target;
+    inviteHintEl.className = 'invite-hint ok';
+    inviteHintEl.textContent = '已向 ' + target + ' 发出邀请，等待对方响应…';
+  }
+
+  var cancelTimer = null;
+
+  function cancelInvite() {
+    if (!me || me.status !== 1) return;
+
+    if (!ws || ws.readyState !== 1) {
+      inviteHintEl.className = 'invite-hint warn';
+      inviteHintEl.textContent = '长连接已断开，无法取消邀请。';
+      return;
+    }
+
+    ws.send(JSON.stringify({ optype: 'cancel', id2: outgoingTarget }));
+    cancelBtnEl.disabled = true;
+    inviteHintEl.className = 'invite-hint warn';
+    inviteHintEl.textContent = '正在取消邀请…';
+
+    // 服务器可能因为对方已掉线等原因静默忽略，兜底恢复按钮
+    if (cancelTimer) clearTimeout(cancelTimer);
+    cancelTimer = setTimeout(function () {
+      cancelTimer = null;
+      if (!me || me.status !== 1) return;      // 已经取消了，不用管
+      cancelBtnEl.disabled = false;
+      inviteHintEl.className = 'invite-hint warn';
+      inviteHintEl.textContent = '取消请求没有回应，可以再点一次「取消邀请」。';
+    }, 3000);
+  }
+
+  /* ---------------- 邀请弹框 ---------------- */
+
+  // 自己状态变化时的处理：变成 2（被邀请中）且带 who 才弹框
+  function handleMyStatus(who, status) {
+    if (status === 2) {
+      if (who && (!incomingInvite || incomingInvite.who !== who)) {
+        incomingInvite = { who: who, responded: false };
+      }
+    } else {
+      incomingInvite = null;                 // 不再被邀请，关闭弹框
+      if (status === 0 || status === 3) outgoingTarget = null;
+      if (cancelTimer) { clearTimeout(cancelTimer); cancelTimer = null; }
+    }
+  }
+
+  function renderDialog() {
+    if (!incomingInvite) {
+      dlgEl.classList.remove('show');
+      return;
+    }
+    dlgWhoEl.textContent = incomingInvite.who;
+
+    var done = incomingInvite.responded;
+    dlgAgreeEl.disabled = done;
+    dlgRejectEl.disabled = done;
+    dlgAgreeEl.textContent = done ? '已同意' : '同意';
+    dlgRejectEl.textContent = '拒绝';
+    dlgHintEl.textContent = done ? '已同意，等待服务器开始对局…' : '';
+
+    dlgEl.classList.add('show');
+  }
+
+  function answerInvite(agree) {
+    if (!incomingInvite || incomingInvite.responded) return;
+
+    if (!ws || ws.readyState !== 1) {
+      dlgHintEl.textContent = '长连接已断开，无法响应邀请。';
+      return;
+    }
+
+    ws.send(JSON.stringify({
+      optype: agree ? 'agree' : 'disagree',
+      id2: incomingInvite.who
+    }));
+
+    if (agree) {
+      incomingInvite.responded = true;
+      renderDialog();
+    } else {
+      incomingInvite = null;
+      renderDialog();
+    }
+  }
+
+  /* ---------------- /info ---------------- */
+
+  function kickOut(reason) {
+    maskTextEl.textContent = (reason || '会话已失效') + '，正在返回登录页…';
+    maskEl.classList.add('show');
+    setTimeout(function () { location.href = 'login.html'; }, 1200);
+  }
+
+  function loadInfo() {
+    return fetch('/info', { headers: { 'Accept': 'application/json' } })
+      .then(function (res) {
+        return res.text().then(function (text) { return { status: res.status, text: text }; });
+      })
+      .then(function (r) {
+        var data = null;
+        if (r.text) { try { data = JSON.parse(r.text); } catch (e) { data = null; } }
+
+        if (r.status === 200 && data && data.result === true) {
+          var ok = applyInfo(data);
+          return true;
+        }
+
+        if (r.status === 400) {
+          kickOut((data && data.reason) || '会话已失效');
+          return false;
+        }
+
+        return false;
+      })
+      .catch(function (err) {
+        return false;
+      });
+  }
+
+  /* ---------------- 长连接 ---------------- */
+
+  function setWsDot(cls, text) {
+    wsDotEl.className = 'dot ' + cls;
+    wsTextEl.textContent = text;
+  }
+
+  function wsUrl() {
+    return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + WS_PATH;
+  }
+
+  function connectWs() {
+    var url = wsUrl();
+    setWsDot('connecting', '连接中');
+
+    try {
+      ws = new WebSocket(url);
+    } catch (e) {
+      setWsDot('error', '创建失败');
+      return;
+    }
+
+    ws.onopen = function () {
+      setWsDot('open', '已连接');
+    };
+
+    ws.onmessage = function (ev) {
+      var msg = null;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (!msg) return;
+
+      // 房间号 / 人数：任何报文里带了就同步（服务端字段 room_id、_player_count）
+      // 对手退出时后端推的 win 里带了 _player_count=1，靠这里刷新人数
+      if (inRoom && msg.room_id !== undefined && msg.room_id !== null) roomId = Number(msg.room_id);
+      if (inRoom && msg._player_count !== undefined && msg._player_count !== null) {
+        setRoomCount(msg._player_count);
+      }
+
+      if (msg.optype === 'into' || (msg.result === true && !msg.ids && !msg.id && !msg.op)) {
+        if (msg.result === true) {
+          setWsDot('open', '已连接');
+        } else {
+          setWsDot('error', '被拒绝');
+        }
+        return;
+      }
+
+      // 对局已就绪：不跳页面，只切视图（长连接一条到底）
+      if (msg.optype === 'into_game') {
+        enterRoomView(msg);
+        return;
+      }
+
+      // ---- 聊天：optype 为 "chat_correct"，带 message 字段 ----
+      if (inRoom && msg.optype === 'chat_correct') {
+        if (typeof msg.message === 'string') renderChatMessage(msg);
+        return;
+      }
+
+      // ---- 落子结果：后端把 optype 覆盖成布尔值 ----
+      //   true  → 落子成功（自己或对方都会收到），带 id / row / col，可能带 winner
+      //   false → 落子失败，带 reason
+      //   row 为行（y），col 为列（x）
+      if (inRoom && (msg.optype === true || msg.optype === false)) {
+        var wasPending = pendingMove;
+
+        if (msg.optype === false) {
+          // 房间内是广播：明确是别人那次失败，或者没有 id 且自己没在等确认 → 忽略
+          if (me && msg.id && msg.id !== me.id) return;
+          if (!msg.id && !wasPending) return;
+
+          pendingMove = false;
+          clearTimeout(pendingTimer);
+          pendingTimer = null;
+          rTurnTipEl.textContent = '落子失败：' + (msg.reason || '未知原因');
+          setTimeout(function () { if (!gameOver) updateTurnTip(); }, 1600);
+          return;
+        }
+
+        pendingMove = false;
+        clearTimeout(pendingTimer);
+        pendingTimer = null;
+
+        var isMine = !!(me && msg.id === me.id);
+        var stoneColor = isMine
+          ? myColor
+          : (myColor === COLOR_WHITE ? COLOR_BLACK : COLOR_WHITE);
+
+        if (typeof msg.row === 'number' && typeof msg.col === 'number' &&
+            msg.row >= 0 && msg.col >= 0) {
+          placeStone(msg.col, msg.row, stoneColor);   // 先把这步棋画出来
+        }
+
+        if (msg.winner) {
+          gameOver = true;
+          if (me && msg.winner === me.id) {
+            showWin('你赢了', msg.reason || '五子连珠，你获胜');
+          } else {
+            showWin('你输了', msg.reason || '对手五子连珠');
+          }
+        } else {
+          turn = (stoneColor === COLOR_WHITE) ? COLOR_BLACK : COLOR_WHITE;
+          updateTurnTip();
+        }
+        return;
+      }
+
+      // 对局结束：服务端只把 win 发给胜者，id 是自己即我赢了
+      if (msg.optype === 'win') {
+        if (!msg.id || (me && me.id === msg.id)) {
+          rOppIdEl.textContent = '已离开';
+          showWin('你赢了', msg.reason || '对手已离开房间');
+        }
+        return;
+      }
+
+      // 对局已结束后对手离开（退出房间发 leave / 退出游戏发 left）：
+      // 这条只单发给留下的人，所以收到就代表对方走了，只更新人数和对手状态，不弹框
+      if (msg.optype === 'leave' || msg.optype === 'left') {
+        rOppIdEl.textContent = '已离开';
+        rOppCardEl.className = 'player';
+        return;
+      }
+
+      if (msg.optype === 'change' || msg.op === 'upsert') {
+        applyUser(msg.user || msg);
+        return;
+      }
+
+      if (msg.optype === 'exit' || msg.optype === 'leave' || msg.op === 'remove') {
+        applyRemove(msg.id);
+        return;
+      }
+
+      if (msg.ids) { applyInfo(msg); return; }
+    };
+
+    ws.onerror = function () {
+      setWsDot('error', '连接出错');
+    };
+
+    ws.onclose = function (ev) {
+      setWsDot('closed', '已断开');
+    };
+  }
+
+  /* ---------------- 对局房间（复用同一条 /hall 长连接） ---------------- */
+
+  function sendMsg(obj) {
+    if (!ws || ws.readyState !== 1) return false;
+    try { ws.send(JSON.stringify(obj)); return true; } catch (e) { return false; }
+  }
+
+  function setRoomCount(n) {
+    if (n === undefined || n === null || isNaN(Number(n))) return;
+    playerCount = Number(n);
+    rRoomCountEl.textContent = '房间人数 ' + playerCount;
+  }
+
+  function updateStoneColors() {
+    rMeStoneEl.className  = 'stone ' + (myColor === COLOR_WHITE ? 'white' : 'black');
+    rOppStoneEl.className = 'stone ' + (myColor === COLOR_WHITE ? 'black' : 'white');
+  }
+
+  // 刷新回合提示 + 棋盘锁定（没轮到自己 / 已结束 / 等待确认时封盘）
+  function updateTurnTip() {
+    if (gameOver) {
+      rTurnTipEl.textContent = '对局结束';
+    } else if (turn === myColor && !pendingMove) {
+      rTurnTipEl.textContent = '轮到你落子（执' + (myColor === COLOR_WHITE ? '白' : '黑') + '）';
+    } else if (turn === myColor && pendingMove) {
+      rTurnTipEl.textContent = '正在确认落子…';
+    } else {
+      rTurnTipEl.textContent = '等待对方落子…';
+    }
+
+    var myTurn = !gameOver && !pendingMove && turn === myColor;
+    var boardEl = document.getElementById('rBoard');
+    if (boardEl) boardEl.className = myTurn ? '' : 'locked';
+
+    rMeCardEl.className  = 'player' + (turn === myColor ? ' active' : '');
+    rOppCardEl.className = 'player' + (turn !== myColor ? ' active' : '');
+  }
+
+  function layoutBoard() {
+    var wrap = document.getElementById('boardWrap');
+    if (!wrap) return;
+
+    var w = Math.min(wrap.clientWidth, 620);
+    if (w < 200) w = 200;
+
+    canvas = document.getElementById('rBoard');
+    ctx = canvas.getContext('2d');
+
+    var dpr = window.devicePixelRatio || 1;
+    canvas.style.width = w + 'px';
+    canvas.style.height = w + 'px';
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(w * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    boardSize = w;
+    cell = w / N;
+    pad = cell / 2;
+    drawBoard();
+  }
+
+  function drawBoard() {
+    if (!ctx) return;
+
+    ctx.fillStyle = '#f0dbb4';
+    ctx.fillRect(0, 0, boardSize, boardSize);
+
+    ctx.strokeStyle = '#c3a97f';
+    ctx.lineWidth = 1;
+    for (var i = 0; i < N; i++) {
+      var p = pad + i * cell;
+      ctx.beginPath(); ctx.moveTo(pad, p); ctx.lineTo(pad + (N - 1) * cell, p); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p, pad); ctx.lineTo(p, pad + (N - 1) * cell); ctx.stroke();
+    }
+
+    var stars = [[3, 3], [11, 3], [3, 11], [11, 11], [7, 7]];
+    ctx.fillStyle = '#b4976a';
+    stars.forEach(function (st) {
+      ctx.beginPath();
+      ctx.arc(pad + st[0] * cell, pad + st[1] * cell, Math.max(2, cell * 0.1), 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    var r = cell * 0.42;
+    for (var y = 0; y < N; y++) {
+      for (var x = 0; x < N; x++) {
+        if (!board[y][x]) continue;
+        ctx.beginPath();
+        ctx.arc(pad + x * cell, pad + y * cell, r, 0, Math.PI * 2);
+        if (board[y][x] === COLOR_BLACK) {
+          ctx.fillStyle = '#2c2620';
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#fffdf8';
+          ctx.fill();
+          ctx.strokeStyle = '#c9bda8';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+    }
+
+    if (lastMove) {
+      ctx.beginPath();
+      ctx.arc(pad + lastMove.x * cell, pad + lastMove.y * cell, Math.max(2.5, cell * 0.12), 0, Math.PI * 2);
+      ctx.fillStyle = board[lastMove.y][lastMove.x] === COLOR_BLACK ? '#b1844f' : '#b24a3f';
+      ctx.fill();
+    }
+  }
+
+  function placeStone(x, y, color) {
+    if (x < 0 || y < 0 || x >= N || y >= N) return false;
+    if (board[y][x]) return false;
+    board[y][x] = color;
+    lastMove = { x: x, y: y };
+    drawBoard();
+    return true;
+  }
+
+  function resetBoard() {
+    board = [];
+    for (var i = 0; i < N; i++) board.push(new Array(N).fill(0));
+    lastMove = null;
+    turn = COLOR_BLACK;         // 每局黑先
+    pendingMove = false;
+  }
+
+  function enterRoomView(msg) {
+    inRoom = true;
+
+    if (msg.room_id !== undefined && msg.room_id !== null) roomId = Number(msg.room_id);
+    setRoomCount(msg._player_count !== undefined ? msg._player_count : 2);
+
+    // 对手：后端下发优先，其次按 white/black 推，最后用本地邀请关系兜底
+    var opp = msg.opponent || null;
+    if (!opp && msg.white && me) opp = (msg.white === me.id) ? msg.black : msg.white;
+    if (!opp) opp = outgoingTarget || (incomingInvite && incomingInvite.who) || '对手';
+    roomOpponent = opp;
+
+    // 执子（1 白 / 2 黑，与后端一致）：
+    //   后端 color 优先；其次 white/black；最后兜底——当前 handle_agree 里
+    //   create_room(id1=同意方, id2=邀请方) 且 id1 恒为白，
+    //   即"接受邀请的人执白、发出邀请的人执黑"
+    if (msg.color === COLOR_WHITE || msg.color === COLOR_BLACK) myColor = msg.color;
+    else if (msg.white && me) myColor = (msg.white === me.id) ? COLOR_WHITE : COLOR_BLACK;
+    else myColor = outgoingTarget ? COLOR_BLACK : COLOR_WHITE;
+
+    rMeIdEl.textContent  = me ? me.id : '—';
+    rOppIdEl.textContent = opp;
+    gameOver = false;
+    exitGameSent = false;
+    pendingMove = false;
+    clearTimeout(pendingTimer);
+    pendingTimer = null;
+    updateStoneColors();
+    resetBoard();
+    resetChat();
+
+    hallViewEl.hidden = true;
+    roomViewEl.hidden = false;
+    exitBtnEl.hidden = true;
+    roomExitBtnEl.hidden = false;
+    gameExitBtnEl.hidden = false;
+
+    incomingInvite = null;
+    renderDialog();
+
+    setWsDot('open', '对局中');
+
+    // hidden → 可见之后才有宽度，等一帧再画
+    requestAnimationFrame(function () {
+      layoutBoard();
+      updateTurnTip();
+    });
+  }
+
+  function leaveRoomView() {
+    inRoom = false;
+    roomViewEl.hidden = true;
+    hallViewEl.hidden = false;
+    exitBtnEl.hidden = false;
+    roomExitBtnEl.hidden = true;
+    gameExitBtnEl.hidden = true;
+    winMaskEl.classList.remove('show');
+
+    roomId = null;
+    roomOpponent = null;
+    playerCount = 0;
+    gameOver = false;
+    exitGameSent = false;
+    pendingMove = false;
+    clearTimeout(pendingTimer);
+    pendingTimer = null;
+    rRoomCountEl.textContent = '房间人数 —';
+    resetBoard();
+    resetChat();
+
+    selectedId = null;
+    outgoingTarget = null;
+
+    setWsDot('open', '已连接');
+  }
+
+  function exitRoom() {
+    if (!inRoom) return;
+
+    sendMsg({ optype: 'exit_room', id: me ? me.id : null, room_id: roomId });
+    roomExitBtnEl.disabled = true;
+    roomExitBtnEl.textContent = '退出中…';
+
+    setTimeout(function () {
+      roomExitBtnEl.disabled = false;
+      roomExitBtnEl.textContent = '退出房间';
+      leaveRoomView();
+      loadInfo();
+    }, 200);
+  }
+
+  function exitGame() {
+    sendMsg({ optype: 'exit_game', id: me ? me.id : null, room_id: roomId });
+    navigatingAway = true;
+    roomExitBtnEl.disabled = true;
+    gameExitBtnEl.disabled = true;
+    closeHallWs('exit_game');
+    setTimeout(function () { location.href = 'login.html'; }, 200);
+  }
+
+  function showWin(title, subText) {
+    gameOver = true;
+    pendingMove = false;
+    winTitleEl.textContent = title || '对局结束';
+    winSubEl.textContent = subText || '';
+    winMaskEl.classList.add('show');
+    updateTurnTip();                    // 轮次显示"对局结束"，棋盘自动锁上
+  }
+
+  /* ---------------- 聊天 ---------------- */
+
+  function escHtml(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function renderChat() {
+    if (!chatLog.length) {
+      chatListEl.innerHTML = '<div class="chat-empty">还没有消息，打个招呼吧</div>';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < chatLog.length; i++) {
+      var m = chatLog[i];
+      var av = String(m.id || '?').slice(0, 3);      // 头像只放前三个字符
+      var avatar = '<span class="chat-avatar">' + escHtml(av) + '</span>';
+      var bubble = '<div class="chat-bubble">' + escHtml(m.text) + '</div>';
+      html += '<div class="chat-row ' + (m.mine ? 'mine' : 'theirs') + '">'
+            + (m.mine ? bubble + avatar : avatar + bubble)
+            + '</div>';
+    }
+    chatListEl.innerHTML = html;
+    chatListEl.scrollTop = chatListEl.scrollHeight;
+  }
+
+  function renderChatMessage(msg) {
+    var isMine = !!(me && msg.id === me.id);
+    addChat(msg.id, msg.message, isMine);
+  }
+
+  function bumpUnread() {
+    if (chatOpen) return;                 // 打开状态默认已读
+    chatUnread++;
+    chatBadgeEl.textContent = chatUnread > 99 ? '99+' : String(chatUnread);
+    chatBadgeEl.hidden = false;
+  }
+
+  function setChatOpen(open) {
+    chatOpen = !!open;
+    chatBodyEl.hidden = !chatOpen;
+    chatToggleTextEl.textContent = chatOpen ? '收起' : '展开';
+
+    if (chatOpen) {
+      chatUnread = 0;
+      chatBadgeEl.hidden = true;
+      chatBadgeEl.textContent = '0';
+      renderChat();
+      requestAnimationFrame(function () {
+        chatListEl.scrollTop = chatListEl.scrollHeight;
+        chatInputEl.focus();
+      });
+    }
+  }
+
+  function addChat(id, text, isMine) {
+    chatLog.push({ mine: !!isMine, id: id, text: text });
+    if (chatLog.length > 200) chatLog.shift();     // 只留最近 200 条
+    if (chatOpen) renderChat();
+    if (!isMine) bumpUnread();
+  }
+
+  function sendChat() {
+    var text = chatInputEl.value;
+    if (!text) return;
+    text = text.trim();
+    if (!text) return;
+    if (text.length > 200) text = text.slice(0, 200);
+
+    if (!inRoom || !ws || ws.readyState !== 1) {
+      rTurnTipEl.textContent = '长连接已断开，消息未发送';
+      return;
+    }
+
+    // 允许中文，直接按 UTF-8 发
+    sendMsg({
+      optype: 'chat',
+      room_id: roomId,
+      id: me ? me.id : null,
+      message: text
+    });
+
+    chatInputEl.value = '';
+    chatInputEl.focus();
+  }
+
+  function resetChat() {
+    chatLog = [];
+    chatUnread = 0;
+    chatBadgeEl.hidden = true;
+    chatBadgeEl.textContent = '0';
+    setChatOpen(false);
+    renderChat();
+  }
+
+  /* ---------------- 事件 ---------------- */
+
+  rowsEl.addEventListener('click', function (e) {
+    var tr = e.target && e.target.closest ? e.target.closest('tr') : null;
+    if (!tr || tr.className.indexOf('placeholder') !== -1) return;
+    var id = tr.getAttribute('data-id');
+    if (id) selectPlayer(id);
+  });
+
+  inviteBtnEl.addEventListener('click', sendInvite);
+  cancelBtnEl.addEventListener('click', cancelInvite);
+  dlgAgreeEl.addEventListener('click', function () { answerInvite(true); });
+  dlgRejectEl.addEventListener('click', function () { answerInvite(false); });
+
+  document.getElementById('refreshBtn').addEventListener('click', function () {
+    loadInfo().then(function (ok) {
+      if (ok && (!ws || ws.readyState !== 1)) connectWs();
+    });
+  });
+
+  // 关闭大厅长连接（服务端会按"下线"处理：清在线表 + 广播 status:-1）
+  function closeHallWs(reason) {
+    try {
+      if (ws && ws.readyState === 1) {
+        ws.onclose = null;          // 主动关闭，不触发页面自己的断开提示
+        ws.close(1000, reason || 'bye');
+      }
+    } catch (e) {}
+  }
+
+  document.getElementById('exitBtn').addEventListener('click', function () {
+    navigatingAway = true;
+    closeHallWs('logout');
+    location.href = 'login.html';
+  });
+
+  /* ---------------- 房间相关事件 ---------------- */
+
+  chatToggleEl.addEventListener('click', function () { setChatOpen(!chatOpen); });
+
+  document.getElementById('chatSend').addEventListener('click', sendChat);
+
+  chatInputEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendChat();
+    }
+  });
+
+  roomExitBtnEl.addEventListener('click', exitRoom);
+  gameExitBtnEl.addEventListener('click', exitGame);
+
+  // 「确定」只是关掉胜利遮罩，留在房间里（后续可继续聊天）
+  document.getElementById('winStayBtn').addEventListener('click', function () {
+    winMaskEl.classList.remove('show');
+  });
+  document.getElementById('winBackBtn').addEventListener('click', exitRoom);
+
+  document.getElementById('rBoard').addEventListener('click', function (e) {
+    if (!inRoom || !cell || gameOver) return;
+    if (pendingMove) return;                 // 已发出、等服务端确认
+    if (turn !== myColor) { updateTurnTip(); return; }   // 还没轮到自己
+
+    var rect = e.currentTarget.getBoundingClientRect();
+    var x = Math.round((e.clientX - rect.left - pad) / cell);
+    var y = Math.round((e.clientY - rect.top - pad) / cell);
+    if (x < 0 || y < 0 || x >= N || y >= N) return;
+
+    if (board[y][x]) {
+      rTurnTipEl.textContent = '这里已经有棋子了';
+      setTimeout(function () { if (!gameOver) updateTurnTip(); }, 1200);
+      return;
+    }
+
+    // row 为行（y），col 为列（x）
+    pendingMove = true;
+    clearTimeout(pendingTimer);
+    pendingTimer = setTimeout(function () {
+      pendingTimer = null;
+      if (!pendingMove) return;
+      pendingMove = false;
+      if (gameOver) return;
+      updateTurnTip();
+      rTurnTipEl.textContent = '没收到服务端确认，可以重新落子';
+    }, 2500);
+
+    updateTurnTip();
+
+    var ok = sendMsg({
+      optype: 'put_chess',
+      room_id: roomId,
+      id: me ? me.id : null,
+      row: y,
+      col: x
+    });
+
+    if (!ok) {
+      pendingMove = false;
+      updateTurnTip();
+      rTurnTipEl.textContent = '长连接已断开，落子未发送';
+    }
+  });
+
+  window.addEventListener('resize', function () {
+    if (inRoom) layoutBoard();
+  });
+
+  // 页面关闭 / 刷新：房间里按"退出游戏"处理，大厅里按"下线"处理
+  // 关闭页面 / 刷新：
+  //   大厅视图 → 只断连接，服务端按"下线"处理（广播 status -1）
+  //   房间视图 → 先发 exit_game，服务端按"退出游戏"处理（判对手胜 + 自己离开）
+  // 注意：exit_game 只是"尽力而为"，页面卸载时不保证送达，
+  //       服务端必须在 wsclose 里对房间里断线的连接做同样的处理兜底
+  function onPageHide(reason) {
+    if (navigatingAway) return;
+
+    if (inRoom && !exitGameSent) {
+      exitGameSent = true;
+      sendMsg({ optype: 'exit_game', id: me ? me.id : null, room_id: roomId });
+    }
+
+    closeHallWs(reason);
+  }
+
+  window.addEventListener('pagehide', function () { onPageHide('pagehide'); });
+  window.addEventListener('beforeunload', function () { onPageHide('beforeunload'); });
+
+  /* ---------------- 启动 ---------------- */
+
+  placeholderRows(3);
+  renderInvite();
+
+  loadInfo().then(function (ok) {
+    if (ok) connectWs();
+  });
+
+  window.__hall = {
+    get me() { return me; },
+    get store() { return store; },
+    get ws() { return ws; },
+    get selected() { return selectedId; },
+    render: render,
+    change: applyUser,
+    remove: applyRemove,
+    select: selectPlayer,
+    answer: answerInvite,
+    get invite() { return incomingInvite; },
+    get room() {
+      return { inRoom: inRoom, id: roomId, opponent: roomOpponent, count: playerCount, color: myColor };
+    },
+    intoRoom: enterRoomView,
+    exitRoom: exitRoom,
+    exitGame: exitGame,
+    get board() { return board; }
+  };
+})();
+</script>
+</body>
+</html>
